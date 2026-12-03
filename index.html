@@ -130,20 +130,20 @@
 <button data-adminpage="settings" onclick="switchAdminPage('settings',this)">Settings</button>
 </div>
 <div class="adminPage active" id="admin-dashboard">
-<div class="monthRow"><div><label>Reporting Month</label><input id="dashMonth" type="month"/></div><button class="btn" onclick="loadAdminDashboard()">Refresh Dashboard</button><button class="btn secondary" onclick="downloadMonthlyCsv()">Download Monthly CSV</button></div>
+<div class="monthRow"><div><label for="dashPeriod">Reporting Period</label><select id="dashPeriod" onchange="toggleReportingPeriod('dash')"><option value="month">Monthly</option><option value="year">Yearly</option></select></div><div id="dashMonthWrap"><label for="dashMonth">Month</label><input id="dashMonth" type="month"/></div><div id="dashYearWrap" hidden><label for="dashYear">Year</label><input id="dashYear" type="number" min="1000" max="9998" step="1"/></div><button class="btn" onclick="loadAdminDashboard()">Refresh Dashboard</button><button class="btn secondary" onclick="downloadMonthlyCsv()">Download Report CSV</button></div>
 <div class="msg" id="dashMsg"></div>
 <div class="metricGrid" id="metricGrid"></div>
 <div class="dashGrid">
-<div class="panel"><h3>Submitted Observation Categories</h3><div class="meta" style="margin-bottom:10px">Monthly category distribution</div><div id="typeChart"></div></div>
+<div class="panel"><h3>Submitted Observation Categories</h3><div class="meta" style="margin-bottom:10px">Selected period category distribution</div><div id="typeChart"></div></div>
 <div class="panel"><h3>Top Contributors</h3><div id="topContrib"></div></div>
 <div class="panel"><h3>Top Locations</h3><div id="topLocations"></div></div>
-<div class="panel"><h3>Recognition This Month</h3><div id="dashRecognition"></div></div>
+<div class="panel" id="dashRecognitionPanel"><h3>Recognition This Month</h3><div id="dashRecognition"></div></div>
 </div>
 </div>
 <div class="adminPage" id="admin-observations">
 <div class="filterGrid">
 <div class="wide"><label>Search</label><input id="obsQuery" placeholder="Reference, name, company, location, observation..."/></div>
-<div><label>Month</label><input id="obsMonth" type="month"/></div>
+<div><label for="obsPeriod">Reporting Period</label><select id="obsPeriod" onchange="toggleReportingPeriod('obs')"><option value="month">Monthly</option><option value="year">Yearly</option></select></div><div id="obsMonthWrap"><label for="obsMonth">Month</label><input id="obsMonth" type="month"/></div><div id="obsYearWrap" hidden><label for="obsYear">Year</label><input id="obsYear" type="number" min="1000" max="9998" step="1"/></div>
 <div><label>Type</label><select id="obsType"><option value="">All Types</option><option>Safe Act</option><option>Unsafe Act</option><option>Safe Condition</option><option>Unsafe Condition</option><option>Good Catch / Near Miss</option></select></div>
 <div><button class="btn" onclick="loadAdminObservations()">Search</button></div>
 </div>
@@ -155,7 +155,7 @@
 <div class="privacy">Recognition is selected manually by Admin/HSE. Submission count does not automatically determine the “Best UCUA”. Recognition is managed by Admin/HSE. Email notification can be enabled in a later notification stage; no phone or SMS is required.</div>
 </div>
 <div class="adminPage" id="admin-surveys">
-<div class="monthRow"><div><label>Survey Month</label><input id="surveyMonth" type="month"/></div><button class="btn" onclick="loadCustomerSurveys()">Refresh Surveys</button><button class="btn secondary" onclick="downloadCustomerSurveyCsv()">Download Survey CSV</button></div>
+<div class="monthRow"><div><label for="surveyPeriod">Reporting Period</label><select id="surveyPeriod" onchange="toggleReportingPeriod('survey')"><option value="month">Monthly</option><option value="year">Yearly</option></select></div><div id="surveyMonthWrap"><label for="surveyMonth">Month</label><input id="surveyMonth" type="month"/></div><div id="surveyYearWrap" hidden><label for="surveyYear">Year</label><input id="surveyYear" type="number" min="1000" max="9998" step="1"/></div><button class="btn" onclick="loadCustomerSurveys()">Refresh Surveys</button><button class="btn secondary" onclick="downloadCustomerSurveyCsv()">Download Survey CSV</button></div>
 <div class="msg" id="surveyAdminMsg"></div>
 <div class="surveyMetricGrid" id="surveyMetricGrid"></div>
 <div class="dashGrid"><div class="panel"><h3>Section Averages</h3><div id="surveySectionChart"></div></div><div class="panel"><h3>Customer Responses</h3><div id="surveyResponses"></div></div></div>

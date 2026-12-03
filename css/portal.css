@@ -413,3 +413,9 @@
 .userRecognitionTitle{font-weight:800;color:var(--brand-deep);margin-bottom:9px}
 .userRecognitionItem+.userRecognitionItem{margin-top:10px;padding-top:10px;border-top:1px solid #eee2bf}
 .recognitionNote{margin-top:8px;color:#334c61;line-height:1.5}
+
+/* Reporting period controls */
+[hidden]{display:none!important;}
+#admin-observations .filterGrid{display:flex;flex-wrap:wrap;align-items:end;gap:10px;}
+#admin-observations .filterGrid>div{flex:1 1 140px;}
+#admin-observations .filterGrid>.wide{flex:2 1 240px;}
