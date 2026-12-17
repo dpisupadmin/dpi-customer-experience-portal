@@ -2,6 +2,7 @@
   const SESSION_STORAGE_KEY='ucua_history_session_v2', SESSION_EXPIRY_KEY='ucua_history_session_expiry_v2';
   const ADMIN_SESSION_KEY='ucua_admin_session_v3', ADMIN_EXPIRY_KEY='ucua_admin_expiry_v3';
   let currentReviewRef='';
+  let surveyItems=new Map(), surveyLoadId=0, editingSurvey=null;
 
 
   function localDateTimeValue(d){const pad=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())}
@@ -124,7 +125,7 @@ function setMsg(id,text,type){const e=document.getElementById(id);e.textContent=
   function restoreAdminSession(){const t=adminToken(),exp=sessionStorage.getItem(ADMIN_EXPIRY_KEY);if(!t||!exp||Date.now()>=new Date(exp).getTime()){clearAdminSession();showAdminLogin();return}showAdminShell({email:'Verified administrator',name:'Admin/HSE',role:'ADMIN'},exp);loadAdminDashboard()}
   function showAdminLogin(){document.getElementById('adminLogin').style.display='block';document.getElementById('adminShell').classList.remove('show')}
   function showAdminShell(admin,expiry){document.getElementById('adminLogin').style.display='none';document.getElementById('adminShell').classList.add('show');document.getElementById('adminIdentity').textContent=(admin.name||'Admin/HSE')+' · '+(admin.email||'')+' · session expires '+fmt(expiry)}
-  function clearAdminSession(){sessionStorage.removeItem(ADMIN_SESSION_KEY);sessionStorage.removeItem(ADMIN_EXPIRY_KEY)}
+  function clearAdminSession(){sessionStorage.removeItem(ADMIN_SESSION_KEY);sessionStorage.removeItem(ADMIN_EXPIRY_KEY);surveyLoadId++;surveyItems.clear();editingSurvey=null;document.getElementById('surveyProjectDialog')?.close();}
   function adminLogout(){const t=adminToken();clearAdminSession();if(t)gs('adminEndSession',[t],()=>{});showAdminLogin();setMsg('adminLoginMsg','Admin session ended.','ok')}
   function adminFail(e,id='dashMsg'){const msg=e.message||String(e);if(/session/i.test(msg)){clearAdminSession();showAdminLogin();setMsg('adminLoginMsg',msg,'err')}else setMsg(id,msg,'err')}
 
@@ -196,15 +197,67 @@ function setMsg(id,text,type){const e=document.getElementById(id);e.textContent=
 
   function renderSurveySectionBars(id,map){const vals=Object.entries(map||{});document.getElementById(id).innerHTML=vals.length?vals.map(([k,v])=>`<div class="barRow"><div>${esc(k)}</div><div class="barTrack"><div class="barFill" style="width:${Math.max(0,Math.min(100,Number(v)/5*100))}%"></div></div><strong>${Number(v).toFixed(2)}</strong></div><div class="meta" style="text-align:right;margin-top:-5px;margin-bottom:6px">${(Number(v)/5*100).toFixed(1)}%</div>`).join(''):'<div class="empty">No survey data for this period.</div>'}
 
-  function loadCustomerSurveys(){
+  function loadCustomerSurveys(savedMessage=''){
+    const requestId=++surveyLoadId, token=adminToken(); surveyItems.clear();
     const month=reportingPeriod('survey');setMsg('surveyAdminMsg','','');document.getElementById('surveyResponses').innerHTML='<div class="privacy">Loading surveys...</div>';
-    gs('adminGetCustomerSurveys',[adminToken(),month],d=>{
+    gs('adminGetCustomerSurveys',[token,month],d=>{
+      if(requestId!==surveyLoadId||token!==adminToken())return;
+      surveyItems=new Map(d.items.map(x=>[x.reference,x]));
       document.getElementById('surveyMetricGrid').innerHTML=[['RESPONSES',d.count],['AVG SCORE',Number(d.overallAverage).toFixed(2)+' / 5'],['SATISFACTION',Number(d.percentage).toFixed(1)+'%']].map(x=>`<div class="surveyMetric"><div class="n">${x[1]}</div><div class="l">${x[0]}</div></div>`).join('');
       renderSurveySectionBars('surveySectionChart',{'Timeliness & Reliability':d.sections.timeliness,'Quality':d.sections.quality,'Responsiveness':d.sections.responsiveness,'Communication':d.sections.communication});
-      document.getElementById('surveyResponses').innerHTML=d.items.length?d.items.map(x=>`<div class="record"><div class="recordtop"><div><h4>${esc(x.reference)} · ${esc(x.customerName)}</h4><div class="meta">${esc(x.company)} · ${esc(x.location)} · ${fmt(x.surveyDate)}</div></div><strong>${Number(x.overallAverage).toFixed(2)}/5</strong></div><div class="detail surveyDetails"><div><strong>Email:</strong> ${esc(x.email||'—')}</div><div><strong>Equipment ID On-Site:</strong> ${esc(x.equipmentOnSite||'—')}</div><div><strong>Crew On-Site:</strong> ${esc(x.crewOnSite||'—')}</div><div><strong>Satisfaction:</strong> ${Number(x.percentage).toFixed(1)}%</div></div>${x.comments?`<p><strong>Comments</strong><br>${esc(x.comments)}</p>`:''}<div class="actions"><button class="btn" onclick="customerSurveyPdf('${esc(x.reference)}','view')">View PDF</button><button class="btn secondary" onclick="customerSurveyPdf('${esc(x.reference)}','download')">Download PDF</button><button class="btn danger" onclick="deleteCustomerSurvey('${esc(x.reference)}')">Delete Response</button></div></div>`).join(''):'<div class="empty">No customer surveys for this period.</div>';
-      setMsg('surveyAdminMsg',d.count+' customer survey'+(d.count===1?'':'s')+' found.','ok');
-    },e=>adminFail(e,'surveyAdminMsg'));
+      document.getElementById('surveyResponses').innerHTML=d.items.length?d.items.map(x=>`<div class="record"><div class="recordtop"><div><h4>${esc(x.reference)} · ${esc(x.customerName)}</h4><div class="meta">${esc(x.company)} · ${esc(x.location)}<br>Survey: ${esc(x.surveyDateLabel||'—')} · Submitted: ${esc(x.submittedDateLabel||'—')}</div></div><strong>${Number(x.overallAverage).toFixed(2)}/5</strong></div><div class="detail surveyDetails"><div><strong>Email:</strong> ${esc(x.email||'—')}</div><div><strong>Project No.:</strong> ${esc(x.projectNo||'—')}</div><div><strong>Equipment ID On-Site:</strong> ${esc(x.equipmentOnSite||'—')}</div><div><strong>Crew On-Site:</strong> ${esc(x.crewOnSite||'—')}</div><div><strong>Satisfaction:</strong> ${Number(x.percentage).toFixed(1)}%</div></div>${x.comments?`<p><strong>Comments</strong><br>${esc(x.comments)}</p>`:''}<div class="actions surveyResponseActions"><button type="button" class="btn secondary" data-edit-survey="${esc(x.reference)}">Edit Details</button><button class="btn" onclick="customerSurveyPdf('${esc(x.reference)}','view')">View PDF</button><button class="btn secondary" onclick="customerSurveyPdf('${esc(x.reference)}','download')">Download PDF</button><button class="btn danger" onclick="deleteCustomerSurvey('${esc(x.reference)}')">Delete Response</button></div></div>`).join(''):'<div class="empty">No customer surveys for this period.</div>';
+      setMsg('surveyAdminMsg',(savedMessage?savedMessage+' ':'')+d.count+' customer survey'+(d.count===1?'':'s')+' found.','ok');
+    },e=>{if(requestId===surveyLoadId&&token===adminToken()){document.getElementById('surveyResponses').innerHTML='';if(savedMessage)setMsg('surveyAdminMsg',savedMessage+' Refresh failed: '+(e.message||String(e)),'err');else adminFail(e,'surveyAdminMsg')}});
   }
+
+  const surveyProjectDialog=document.getElementById('surveyProjectDialog');
+  const surveyProjectForm=document.getElementById('surveyProjectForm');
+  const surveyProjectSave=document.getElementById('surveyProjectSave');
+  const surveyProjectCancel=document.getElementById('surveyProjectCancel');
+  const projectInputs={projectNo:document.getElementById('editSurveyProjectNo'),crewOnSite:document.getElementById('editSurveyCrew'),equipmentOnSite:document.getElementById('editSurveyEquipment')};
+  function setSurveyProjectBusy(busy){
+    surveyProjectSave.disabled=busy;surveyProjectCancel.disabled=busy;
+    surveyProjectSave.textContent=busy?'Saving...':'Save Changes';
+    Object.values(projectInputs).forEach(el=>el.disabled=busy);
+  }
+  function openSurveyProjectEditor(reference){
+    const row=surveyItems.get(reference);
+    if(!row||!adminToken())return;
+    if(surveyProjectSave.disabled)return;
+    const expected=Object.fromEntries(Object.keys(projectInputs).map(k=>[k,String(row[k]??'')]));
+    editingSurvey={reference,expected,token:adminToken()};
+    for(const [k,el] of Object.entries(projectInputs))el.value=expected[k];
+    document.getElementById('surveyProjectReference').textContent=row.reference+' · '+row.customerName;
+    setMsg('surveyProjectMsg','','');
+    surveyProjectDialog.showModal();
+    projectInputs.projectNo.focus();
+  }
+  document.getElementById('surveyResponses').addEventListener('click',event=>{
+    const button=event.target.closest('button[data-edit-survey]');
+    if(button)openSurveyProjectEditor(button.dataset.editSurvey);
+  });
+  surveyProjectCancel.addEventListener('click',()=>surveyProjectDialog.close());
+  surveyProjectDialog.addEventListener('cancel',event=>{if(surveyProjectSave.disabled)event.preventDefault()});
+  surveyProjectDialog.addEventListener('close',()=>{if(!surveyProjectDialog.open)editingSurvey=null});
+  surveyProjectForm.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(!editingSurvey||surveyProjectSave.disabled)return;
+    const edit=editingSurvey;
+    const input={...Object.fromEntries(Object.entries(projectInputs).map(([k,el])=>[k,el.value])),expected:edit.expected};
+    setSurveyProjectBusy(true);setMsg('surveyProjectMsg','','');
+    try{
+      const result=await window.DPI_API.call('adminUpdateCustomerSurveyProjectDetails',[edit.token,edit.reference,input]);
+      if(edit.token!==adminToken()||editingSurvey!==edit)return;
+      surveyProjectDialog.close();
+      loadCustomerSurveys(result.changed?'Project details saved for '+edit.reference+'.':'No changes were needed.');
+    }catch(e){
+      if(edit.token!==adminToken()||editingSurvey!==edit)return;
+      if(/session has expired|access is not authorized/i.test(e.message||'')){
+        surveyProjectDialog.close();
+        clearAdminSession();showAdminLogin();setMsg('adminLoginMsg',e.message,'err');
+      }else setMsg('surveyProjectMsg',e.message||String(e),'err');
+    }finally{setSurveyProjectBusy(false)}
+  });
 
   function customerSurveyPdf(reference,mode){gs('adminGetCustomerSurveyPdf',[adminToken(),reference],r=>{const bin=atob(r.base64),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);const blob=new Blob([bytes],{type:r.mimeType||'application/pdf'}),url=URL.createObjectURL(blob);if(mode==='view'){window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000)}else{const a=document.createElement('a');a.href=url;a.download=r.filename||reference+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}},e=>adminFail(e,'surveyAdminMsg'))}
 

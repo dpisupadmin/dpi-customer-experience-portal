@@ -21,7 +21,7 @@ export default async function handler(req, res){
   return res.status(databaseConnected && publishable ? 200 : 503).json({
     ok: databaseConnected && !!publishable,
     service:'DPI Customer Experience Portal API',
-    stage:'3G.7',
+    stage:'3G.8',
     runtime:'standalone',
     googleAppsScript:false,
     databaseConnected,
@@ -37,6 +37,7 @@ export default async function handler(req, res){
       adminDashboard:true,
       annualReporting:true,
       adminCustomerSurveys:true,
+      adminSurveyProjectDetails:true,
       adminAuditLog:true,
       userRecognitionDisplay:true,
       contextualOtpEmail:true,
