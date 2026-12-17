@@ -419,3 +419,17 @@
 #admin-observations .filterGrid{display:flex;flex-wrap:wrap;align-items:end;gap:10px;}
 #admin-observations .filterGrid>div{flex:1 1 140px;}
 #admin-observations .filterGrid>.wide{flex:2 1 240px;}
+
+/* Stage 3G.8 — supplementary survey details, compact and mobile-friendly. */
+.surveyDetails{overflow-wrap:anywhere;white-space:pre-wrap}
+.surveyResponseActions{gap:8px}
+.surveyResponseActions .btn{font-size:12px;padding:10px 12px}
+.surveyProjectDialog{width:min(480px,calc(100% - 28px));max-height:calc(100% - 32px);overflow:auto;box-sizing:border-box;border:1px solid var(--line);border-radius:16px;padding:24px;color:var(--ink,#16324a);background:white;box-shadow:0 20px 70px rgba(7,44,66,.25)}
+.surveyProjectDialog::backdrop{background:rgba(9,33,49,.55)}
+.surveyProjectDialog h3{margin:0 0 4px;color:var(--brand-deep)}
+.surveyProjectDialog .meta{margin:0 0 18px;overflow-wrap:anywhere}
+.surveyProjectFields{display:grid;gap:14px}
+.surveyProjectFields textarea{min-height:70px}
+.surveyProjectFields input,.surveyProjectFields textarea{width:100%;box-sizing:border-box}
+.surveyProjectActions{justify-content:flex-end}
+@media(max-width:540px){.surveyProjectDialog{padding:18px}.surveyProjectActions .btn{flex:1}}

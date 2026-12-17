@@ -7,7 +7,7 @@
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<link href="css/portal.css" rel="stylesheet"/></head>
+<link href="css/portal.css?v=3g8" rel="stylesheet"/></head>
 <body style="--dpi-watermark:url('assets/images/dpi-logo.png')">
 <header class="top">
 <div class="topin">
@@ -217,6 +217,21 @@
 
 
 
+<dialog id="surveyProjectDialog" class="surveyProjectDialog" aria-labelledby="surveyProjectTitle">
+  <form id="surveyProjectForm">
+    <h3 id="surveyProjectTitle">Edit Project Details</h3>
+    <p class="meta" id="surveyProjectReference"></p>
+    <div class="surveyProjectFields">
+      <div><label for="editSurveyProjectNo">Project No.:</label><input id="editSurveyProjectNo" type="text" maxlength="120" data-no-titlecase="1" autocomplete="off" placeholder="Enter project number"/></div>
+      <div><label for="editSurveyCrew">Crew On-Site:</label><textarea id="editSurveyCrew" maxlength="500" rows="2" data-no-titlecase="1" placeholder="Enter crew name(s)"></textarea></div>
+      <div><label for="editSurveyEquipment">Equipment ID On-Site:</label><textarea id="editSurveyEquipment" maxlength="250" rows="2" data-no-titlecase="1" placeholder="Enter asset / equipment ID(s)"></textarea></div>
+    </div>
+    <p class="privacy">These optional details supplement the submitted survey. Customer comments and ratings cannot be edited. Changes are recorded in the Audit Log.</p>
+    <div class="msg" id="surveyProjectMsg" role="alert"></div>
+    <div class="actions surveyProjectActions"><button type="button" class="btn secondary" id="surveyProjectCancel">Cancel</button><button type="submit" class="btn" id="surveyProjectSave">Save Changes</button></div>
+  </form>
+</dialog>
+
 <script src="js/config.js"></script>
-<script src="js/api.js"></script><script src="js/portal.js"></script></body>
+<script src="js/api.js"></script><script src="js/portal.js?v=3g8"></script></body>
 </html>
